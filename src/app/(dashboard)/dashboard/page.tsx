@@ -404,7 +404,7 @@ export default function DashboardPage() {
         const savedTheme = window.localStorage.getItem(LOCAL_THEME_KEY)
         setIsDark(savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
       } catch (error: unknown) {
-        console.warn('Gagal memuat preferensi DuitKu dari browser.', error)
+        console.warn('Gagal memuat preferensi DuitPad dari browser.', error)
       }
     }, 0)
     return () => window.clearTimeout(timer)
@@ -891,7 +891,7 @@ export default function DashboardPage() {
     try {
       window.localStorage.setItem(LOCAL_THEME_KEY, nextIsDark ? 'dark' : 'light')
     } catch (error: unknown) {
-      console.warn('Gagal menyimpan tema DuitKu di browser.', error)
+      console.warn('Gagal menyimpan tema DuitPad di browser.', error)
     }
   }
 
@@ -933,7 +933,7 @@ export default function DashboardPage() {
             />
             <aside className="absolute inset-y-0 right-0 flex w-72 flex-col border-l border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm font-bold">Menu DompetKu</span>
+                <span className="text-sm font-bold">Menu DuitPad</span>
                 <button type="button" onClick={() => setIsSidebarOpen(false)} className="rounded-lg p-2 text-slate-400" aria-label="Tutup menu">×</button>
               </div>
               <nav className="space-y-1.5" aria-label="Navigasi mobile">
@@ -964,7 +964,7 @@ export default function DashboardPage() {
           <button type="button" onClick={() => setActiveTab('dashboard')} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-lg font-bold text-white shadow-md shadow-indigo-500/20">D</span>
             <span>
-              <span className="block text-base font-extrabold tracking-tight">Dompet<span className="text-indigo-600 dark:text-indigo-400">Ku</span></span>
+              <span className="block text-base font-extrabold tracking-tight">Duit<span className="text-indigo-600 dark:text-indigo-400">Pad</span></span>
               <span className="block text-[11px] text-slate-500 dark:text-slate-400">Keuangan pribadi</span>
             </span>
           </button>
@@ -1005,7 +1005,7 @@ export default function DashboardPage() {
               <div className="dashboard-greeting-copy min-w-0">
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Selamat datang kembali</p>
                 <button type="button" onClick={() => setActiveTab('dashboard')} className="block max-w-48 truncate text-left text-base font-bold leading-tight tracking-tight">
-                  Halo, {currentUser?.username ?? 'DompetKu'} 👋
+                  Halo, {currentUser?.username ?? 'DuitPad'} 👋
                 </button>
               </div>
             </div>

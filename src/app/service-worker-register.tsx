@@ -7,7 +7,7 @@ export default function ServiceWorkerRegister() {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
 
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
-      console.error('Gagal mendaftarkan service worker DompetKu.', error)
+      console.error('Gagal mendaftarkan service worker DuitPad.', error)
     })
   }, [])
 

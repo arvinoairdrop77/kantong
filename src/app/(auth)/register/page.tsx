@@ -57,7 +57,7 @@ export default function RegisterPage() {
 
           <Link href="/login" className="inline-flex w-fit items-center gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-blue-600">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-2xl font-bold shadow-inner ring-1 ring-white/20">◈</span>
-            <span className="text-xl font-extrabold tracking-tight">DuitKu</span>
+            <span className="text-xl font-extrabold tracking-tight">DuitPad</span>
           </Link>
 
           <div className="mt-9 max-w-lg lg:mt-0">
@@ -69,7 +69,7 @@ export default function RegisterPage() {
               Satu tempat untuk memahami keuanganmu.
             </h1>
             <p className="mt-4 max-w-md text-sm leading-6 text-blue-50/90 sm:text-base sm:leading-7">
-              Buat akun DuitKu dan mulai catat pemasukan serta pengeluaran dengan lebih teratur.
+              Buat akun DuitPad dan mulai catat pemasukan serta pengeluaran dengan lebih teratur.
             </p>
 
             <div className="mt-7 hidden space-y-3 sm:block">
@@ -99,7 +99,7 @@ export default function RegisterPage() {
                 Mulai dari sini.
               </h2>
               <p className="mt-3 text-sm leading-6 text-slate-500">
-                Isi username dan password untuk membuat akun DuitKu.
+                Isi username dan password untuk membuat akun DuitPad.
               </p>
             </div>
 
@@ -172,7 +172,7 @@ export default function RegisterPage() {
 
             <div className="mt-8 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400">
               <span aria-hidden="true" className="text-blue-500">◈</span>
-              DuitKu · Kelola keuangan dengan lebih mudah
+              DuitPad · Kelola keuangan dengan lebih mudah
             </div>
           </div>
         </section>

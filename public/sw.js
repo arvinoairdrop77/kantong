@@ -1,7 +1,7 @@
 'use strict'
 
-const CACHE_NAME = 'dompetku-static-v1'
-const APP_ICON = '/dompetku-icon.svg'
+const CACHE_NAME = 'duitpad-static-v1'
+const APP_ICON = '/duitpad-icon.svg'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -16,7 +16,10 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((cacheNames) => Promise.all(
         cacheNames
-          .filter((cacheName) => cacheName.startsWith('dompetku-static-') && cacheName !== CACHE_NAME)
+          .filter((cacheName) =>
+            (cacheName.startsWith('dompetku-static-') || cacheName.startsWith('duitpad-static-')) &&
+            cacheName !== CACHE_NAME,
+          )
           .map((cacheName) => caches.delete(cacheName)),
       ))
       .then(() => self.clients.claim()),

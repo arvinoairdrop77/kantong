@@ -6,11 +6,11 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'DompetKu',
-  applicationName: 'DompetKu',
-  description: 'Aplikasi pencatatan keuangan pribadi DompetKu',
+  title: 'DuitPad',
+  applicationName: 'DuitPad',
+  description: 'Aplikasi pencatatan keuangan pribadi DuitPad',
   icons: {
-    icon: '/dompetku-icon.svg',
+    icon: '/duitpad-icon.svg',
   },
 }
 
