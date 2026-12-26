@@ -455,11 +455,6 @@ export default function DashboardPage() {
   const periodExpense = periodTransactions
     .filter((item) => item.type === 'expense')
     .reduce((sum, item) => sum + item.amount, 0)
-  const netCashflow = periodIncome - periodExpense
-  const savingsRatio = periodIncome > 0
-    ? Math.max(0, Math.round((netCashflow / periodIncome) * 100))
-    : 0
-
   const totalSavingsTarget = savingsGoals.reduce((sum, goal) => sum + goal.targetAmount, 0)
   const totalSavedAmount = savingsGoals.reduce((sum, goal) => sum + goal.savedAmount, 0)
   const totalSavingsProgress = totalSavingsTarget > 0
@@ -476,6 +471,9 @@ export default function DashboardPage() {
       return `${item.note} ${category}`.toLocaleLowerCase('id-ID').includes(query)
     })
     .sort((a, b) => b.date.localeCompare(a.date))
+  const recentTransactions = [...periodTransactions]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5)
 
   const monthlyCashflow = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1)
@@ -924,97 +922,123 @@ export default function DashboardPage() {
 
   return (
     <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-screen bg-blue-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <div className="min-h-screen bg-slate-50 bg-[radial-gradient(at_0%_0%,rgba(186,230,253,0.7),transparent_50%),radial-gradient(at_100%_0%,rgba(221,214,254,0.65),transparent_50%),radial-gradient(at_50%_100%,rgba(209,250,229,0.55),transparent_50%)] bg-fixed text-slate-800 antialiased transition-colors dark:bg-[#090d16] dark:bg-[radial-gradient(at_0%_0%,rgba(99,102,241,0.22),transparent_50%),radial-gradient(at_100%_15%,rgba(16,185,129,0.16),transparent_50%),radial-gradient(at_50%_100%,rgba(30,41,59,0.85),transparent_60%)] dark:text-slate-100">
         {isSidebarOpen && (
-          <button
-            type="button"
-            aria-label="Tutup menu"
-            onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden"
-          />
+          <div className="fixed inset-0 z-50 xl:hidden">
+            <button
+              type="button"
+              aria-label="Tutup menu"
+              onClick={() => setIsSidebarOpen(false)}
+              className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
+            />
+            <aside className="absolute inset-y-0 right-0 flex w-72 flex-col border-l border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm font-bold">Menu DompetKu</span>
+                <button type="button" onClick={() => setIsSidebarOpen(false)} className="rounded-lg p-2 text-slate-400" aria-label="Tutup menu">×</button>
+              </div>
+              <nav className="space-y-1.5" aria-label="Navigasi mobile">
+                {visibleTabs.map((tab) => (
+                  <button
+                    type="button"
+                    key={tab}
+                    onClick={() => {
+                      setActiveTab(tab)
+                      setIsSidebarOpen(false)
+                      if (tab === 'users' || tab === 'monitoring') void loadUsers()
+                    }}
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold ${activeTab === tab ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300'}`}
+                  >
+                    {tabTitle[tab]}
+                  </button>
+                ))}
+              </nav>
+              {currentUser && (
+                <div className="mt-auto border-t border-slate-200 pt-4 dark:border-slate-800">
+                  <LogoutButton username={currentUser.username} role={currentUser.role} />
+                </div>
+              )}
+            </aside>
+          </div>
         )}
-
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col justify-between border-r border-blue-100 bg-white transition-transform dark:border-slate-800 dark:bg-slate-900 lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <div>
-            <div className="flex h-16 items-center gap-3 border-b border-blue-100 px-6 dark:border-slate-800">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-sky-600 text-lg text-white shadow-md shadow-blue-500/20">◈</span>
-              <span className="text-xl font-extrabold tracking-tight">DuitKu</span>
-              <button type="button" className="ml-auto rounded-lg p-2 text-slate-500 lg:hidden" onClick={() => setIsSidebarOpen(false)} aria-label="Tutup menu">×</button>
-            </div>
-            <nav className="space-y-1.5 p-4" aria-label="Navigasi dashboard">
-              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Menu utama</p>
-              {visibleTabs.map((tab) => (
-                <button
-                  type="button"
-                  key={tab}
-                  onClick={() => {
-                    setActiveTab(tab)
-                    setIsSidebarOpen(false)
-                    if (tab === 'users' || tab === 'monitoring') void loadUsers()
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${activeTab === tab ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400' : 'text-slate-600 hover:bg-blue-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
-                >
-                  <span className="w-5 text-center" aria-hidden="true">
-                    {tab === 'dashboard' ? '▦' : tab === 'transactions' ? '↔' : tab === 'budgets' ? '◴' : tab === 'savings' ? '◉' : tab === 'analytics' ? '▥' : tab === 'monitoring' ? '⌕' : '♙'}
-                  </span>
-                  {tabTitle[tab]}
-                </button>
-              ))}
-            </nav>
-          </div>
-          <div className="space-y-3 border-t border-blue-100 p-4 dark:border-slate-800">
-            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/50">
-              <div className="mb-1 flex items-center justify-between text-xs font-medium">
-                <span className="text-slate-600 dark:text-slate-300">Status data</span>
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Tersinkron
-                </span>
-              </div>
-              <p className="text-[11px] leading-relaxed text-slate-400">Transaksi tersimpan di akun Anda.</p>
-            </div>
-            {currentUser && (
-              <LogoutButton username={currentUser.username} role={currentUser.role} />
-            )}
-          </div>
-        </aside>
-
-        <div className="min-h-screen lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-blue-100 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <button type="button" onClick={() => setIsSidebarOpen(true)} className="rounded-xl p-2 text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden" aria-label="Buka menu">☰</button>
-              <div className="min-w-0">
-                <h1 className="truncate text-lg font-bold sm:text-xl">{tabTitle[activeTab]}</h1>
-                <p className="hidden text-xs capitalize text-slate-500 dark:text-slate-400 sm:block">
-                  {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(now)}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <select
-                aria-label="Filter periode"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value as Period)}
-                className="max-w-36 rounded-xl border-0 bg-blue-50 px-3 py-2 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:text-slate-200 sm:max-w-none"
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/60 bg-white/70 px-4 py-5 shadow-xl shadow-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70 xl:flex">
+          <button type="button" onClick={() => setActiveTab('dashboard')} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-lg font-bold text-white shadow-md shadow-indigo-500/20">D</span>
+            <span>
+              <span className="block text-base font-extrabold tracking-tight">Dompet<span className="text-indigo-600 dark:text-indigo-400">Ku</span></span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">Keuangan pribadi</span>
+            </span>
+          </button>
+          <nav className="mt-8 flex-1 space-y-1 overflow-y-auto" aria-label="Navigasi utama">
+            {visibleTabs.map((tab) => (
+              <button
+                type="button"
+                key={tab}
+                aria-current={activeTab === tab ? 'page' : undefined}
+                onClick={() => {
+                  setActiveTab(tab)
+                  if (tab === 'users' || tab === 'monitoring') void loadUsers()
+                }}
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition ${activeTab === tab ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' : 'text-slate-600 hover:bg-white/70 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-indigo-300'}`}
               >
-                <option value="all">Semua Waktu</option>
-                <option value="this_month">Bulan Ini</option>
-                <option value="last_month">Bulan Lalu</option>
-              </select>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100/80 text-base dark:bg-slate-800/80" aria-hidden="true">
+                  {tab === 'dashboard' ? '⌂' : tab === 'transactions' ? '↔' : tab === 'budgets' ? '◎' : tab === 'savings' ? '◉' : tab === 'analytics' ? '◔' : tab === 'monitoring' ? '⌕' : '♙'}
+                </span>
+                <span className="truncate">{tabTitle[tab]}</span>
+              </button>
+            ))}
+          </nav>
+          {currentUser && (
+            <div className="border-t border-slate-200/70 pt-4 dark:border-slate-800">
+              <LogoutButton username={currentUser.username} role={currentUser.role} />
+            </div>
+          )}
+        </aside>
+        <div className="xl:pl-64">
+        <header className="sticky top-0 z-30 border-b border-white/50 bg-white/55 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/50">
+          <div className="dashboard-header-inner mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6 lg:px-8">
+            <div className="dashboard-greeting flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 p-0.5 shadow-lg shadow-indigo-500/20">
+                <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white text-sm font-bold text-indigo-600 dark:bg-slate-900 dark:text-indigo-400">
+                  {currentUser?.username.slice(0, 1).toUpperCase() ?? 'D'}
+                </span>
+              </span>
+              <div className="dashboard-greeting-copy min-w-0">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Selamat datang kembali</p>
+                <button type="button" onClick={() => setActiveTab('dashboard')} className="block max-w-48 truncate text-left text-base font-bold leading-tight tracking-tight">
+                  Halo, {currentUser?.username ?? 'DompetKu'} 👋
+                </button>
+              </div>
+            </div>
+            <div className="dashboard-period order-3 basis-full md:order-none md:basis-auto">
+              <label className="flex items-center justify-between rounded-2xl p-1.5 app-glass md:justify-start md:gap-2">
+                <span className="px-2 text-xs font-bold text-slate-600 dark:text-slate-300 md:hidden">Periode</span>
+                <select
+                  aria-label="Filter periode"
+                  value={period}
+                  onChange={(event) => setPeriod(event.target.value as Period)}
+                  className="min-w-0 flex-1 cursor-pointer bg-transparent px-2 text-center text-sm font-bold text-slate-800 focus:outline-none dark:text-slate-100 md:flex-none"
+                >
+                  <option value="all">Semua Waktu</option>
+                  <option value="this_month">Bulan Ini</option>
+                  <option value="last_month">Bulan Lalu</option>
+                </select>
+              </label>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Gunakan tema terang' : 'Gunakan tema gelap'}
-                className="rounded-xl bg-blue-50 p-2.5 text-slate-600 hover:bg-blue-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="flex h-9 w-9 items-center justify-center rounded-xl app-glass text-slate-600 transition hover:scale-105 active:scale-95 dark:text-slate-300"
               >
                 {isDark ? '☀' : '☾'}
               </button>
-              <button type="button" onClick={showQuickEntry} className="flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 sm:text-sm">
-                <span aria-hidden="true">ϟ</span><span className="hidden sm:inline">Catat Cepat</span><span className="sm:hidden">Catat</span>
-              </button>
+              <button type="button" onClick={() => setIsSidebarOpen(true)} className="flex h-9 w-9 items-center justify-center rounded-xl app-glass text-slate-600 dark:text-slate-300 xl:hidden" aria-label="Buka menu lainnya">•••</button>
             </div>
-          </header>
+          </div>
+        </header>
 
-          <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+        <main className="dashboard-main mx-auto w-full max-w-2xl space-y-5 px-5 pb-32 pt-4 sm:px-6 sm:py-8 md:max-w-7xl md:space-y-6 md:px-6 lg:px-8">
             {errorMessage && (
               <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                 <span>{errorMessage}</span>
@@ -1028,9 +1052,41 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {activeTab === 'dashboard' && (
+              <section className="dashboard-overview grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+                <article className="dashboard-overview-balance relative col-span-2 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-indigo-600 via-indigo-700 to-emerald-700 p-5 text-white shadow-xl shadow-indigo-950/15 md:col-span-2 md:p-7">
+                  <div className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-indigo-300/20 blur-2xl" />
+                  <div className="pointer-events-none absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-emerald-300/20 blur-2xl" />
+                  <div className="relative">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-white/75">Total Saldo Keseluruhan</span>
+                      <span className="rounded-lg bg-white/15 px-2 py-1 text-[10px] font-semibold text-white/80">{periodLabel[period]}</span>
+                    </div>
+                    <p className="text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{formatRupiah(totalIncome - totalExpense)}</p>
+                  </div>
+                </article>
+                <article className="dashboard-overview-stat relative overflow-hidden rounded-2xl p-3.5 app-glass sm:p-5">
+                  <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full bg-emerald-500/10 blur-xl" />
+                  <div className="relative mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Pemasukan</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">↙</span>
+                  </div>
+                  <p className="relative truncate text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-base">{formatRupiah(periodIncome)}</p>
+                </article>
+                <article className="dashboard-overview-stat relative overflow-hidden rounded-2xl p-3.5 app-glass sm:p-5">
+                  <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full bg-rose-500/10 blur-xl" />
+                  <div className="relative mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Pengeluaran</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">↗</span>
+                  </div>
+                  <p className="relative truncate text-sm font-extrabold tabular-nums text-rose-700 dark:text-rose-400 sm:text-base">{formatRupiah(periodExpense)}</p>
+                </article>
+              </section>
+            )}
+
             {activeTab === 'monitoring' && currentUser?.role === 'admin' && (
               <section className="space-y-5">
-                <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+                <div className="rounded-2xl p-5 app-glass sm:p-6">
                   <div className="mb-4">
                     <h2 className="font-bold">Pantau riwayat pengguna</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1076,7 +1132,7 @@ export default function DashboardPage() {
                       </p>
                     )}
                     {isMonitoringTransactionsLoading ? (
-                      <div role="status" className="rounded-2xl border border-blue-100 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                      <div role="status" className="rounded-2xl p-8 text-center text-sm text-slate-500 app-glass">
                         Memuat transaksi {selectedMonitoredUser.username}...
                       </div>
                     ) : !monitoringError && (
@@ -1087,19 +1143,19 @@ export default function DashboardPage() {
                             { label: 'Pengeluaran', amount: monitoredExpense, color: 'text-rose-600 dark:text-rose-400' },
                             { label: 'Saldo bersih', amount: monitoredIncome - monitoredExpense, color: 'text-blue-700 dark:text-blue-300' },
                           ].map((item) => (
-                            <div key={item.label} className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                            <div key={item.label} className="rounded-2xl p-4 app-glass">
                               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{item.label} · {periodLabel[period]}</p>
                               <p className={`mt-2 truncate text-xl font-extrabold tabular-nums ${item.color}`}>{formatRupiah(item.amount)}</p>
                             </div>
                           ))}
-                          <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                          <div className="rounded-2xl p-4 app-glass">
                             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Jumlah transaksi · {periodLabel[period]}</p>
                             <p className="mt-2 text-xl font-extrabold tabular-nums">{monitoredPeriodTransactions.length}</p>
                           </div>
                         </div>
 
                         <div className="grid gap-5 lg:grid-cols-3">
-                          <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
+                          <section className="rounded-2xl p-5 app-glass lg:col-span-2">
                             <div className="mb-5">
                               <h2 className="font-bold">Arus kas {selectedMonitoredUser.username}</h2>
                               <p className="text-xs text-slate-500 dark:text-slate-400">Pemasukan dan pengeluaran 6 bulan terakhir</p>
@@ -1121,7 +1177,7 @@ export default function DashboardPage() {
                             </div>
                           </section>
 
-                          <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                          <section className="rounded-2xl p-5 app-glass">
                             <div className="mb-4">
                               <h2 className="font-bold">Pengeluaran per kategori</h2>
                               <p className="text-xs text-slate-500 dark:text-slate-400">{periodLabel[period]}</p>
@@ -1147,7 +1203,7 @@ export default function DashboardPage() {
                           </section>
                         </div>
 
-                        <section className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                        <section className="overflow-hidden rounded-2xl app-glass">
                           <div className="border-b border-blue-100 p-5 dark:border-slate-800 sm:p-6">
                             <h2 className="font-bold">Riwayat transaksi {selectedMonitoredUser.username}</h2>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1281,16 +1337,16 @@ export default function DashboardPage() {
             )}
 
             {activeTab === 'dashboard' && (
-              <section id="quick-entry" className="relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-xl shadow-blue-900/5 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
-                <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-500/10 blur-3xl" />
-                <div className="relative grid items-start gap-7 lg:grid-cols-12">
-                  <div className="space-y-5 lg:col-span-7">
+              <section id="quick-entry" className="dashboard-entry relative overflow-hidden rounded-2xl p-5 app-glass sm:p-6">
+                <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
+                <div className="dashboard-entry-layout relative grid items-start gap-7 lg:grid-cols-12">
+                  <div className="dashboard-entry-form space-y-5 lg:col-span-7">
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div>
                         <span className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                           <span className="h-1.5 w-1.5 rounded-full bg-blue-500" /> Input instan
                         </span>
-                        <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Mau catat transaksi apa hari ini?</h2>
+                        <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Tambah transaksi</h2>
                       </div>
                       <div className="grid shrink-0 grid-cols-2 gap-1 rounded-2xl bg-blue-50 p-1 dark:bg-slate-800">
                         {(['expense', 'income'] as const).map((type) => (
@@ -1440,52 +1496,61 @@ export default function DashboardPage() {
                       </div>
                     </form>
                   </div>
+                  <aside className="dashboard-entry-summary space-y-3.5 lg:col-span-5 lg:border-l lg:border-slate-200/80 lg:pl-7 dark:lg:border-slate-700/80">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold">Riwayat transaksi</h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{periodLabel[period]} · terbaru</p>
+                      </div>
+                      <button type="button" onClick={() => setActiveTab('transactions')} className="shrink-0 rounded-lg bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-500/15 dark:text-indigo-300">
+                        Lihat semua
+                      </button>
+                    </div>
+                    {recentTransactions.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-slate-300/80 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                        Belum ada transaksi di periode ini.
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {recentTransactions.map((transaction) => {
+                          const category = getCategory(transaction.type, transaction.category)
+                          const amountColor = transaction.type === 'income'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : transaction.type === 'transfer'
+                              ? 'text-indigo-700 dark:text-indigo-400'
+                              : 'text-rose-700 dark:text-rose-400'
+                          const amountSign = transaction.type === 'income' ? '+' : transaction.type === 'transfer' ? '↗' : '−'
 
-                  <div className="space-y-3.5 lg:col-span-5 lg:border-l lg:border-slate-100 lg:pl-7 dark:lg:border-slate-800">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Ringkasan dompet</span>
-                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">{periodLabel[period]}</span>
-                    </div>
-                    <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-5 text-white shadow-lg dark:border-emerald-800/40 dark:from-emerald-950 dark:via-slate-900 dark:to-slate-900">
-                      <p className="mb-2 text-xs font-medium text-slate-300">Total saldo saat ini</p>
-                      <p className="mb-2 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">{formatRupiah(totalIncome - totalExpense)}</p>
-                      <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                        <span className="text-emerald-400">▣ Tersimpan di akun</span>
-                        <span className="truncate tabular-nums">{netCashflow >= 0 ? 'Surplus' : 'Defisit'}: {formatRupiah(Math.abs(netCashflow))}</span>
+                          return (
+                            <article key={transaction.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/60 bg-white/55 p-2.5 dark:border-white/5 dark:bg-slate-900/45">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-lg dark:bg-indigo-400/10" aria-hidden="true">{category.icon}</span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold">{transaction.note || category.name}</p>
+                                  <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">{category.name} · {formatTransactionDate(transaction.date)}</p>
+                                </div>
+                              </div>
+                              <span className={`shrink-0 text-right text-[11px] font-bold tabular-nums ${amountColor}`}>
+                                {amountSign} {formatRupiah(transaction.amount)}
+                              </span>
+                            </article>
+                          )
+                        })}
                       </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50/70 p-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                        <p className="mb-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">↗ Pemasukan</p>
-                        <p className="truncate text-base font-bold tabular-nums sm:text-lg">{formatRupiah(periodIncome)}</p>
-                      </div>
-                      <div className="rounded-2xl border border-rose-200/60 bg-rose-50/70 p-3.5 dark:border-rose-500/20 dark:bg-rose-500/10">
-                        <p className="mb-1 text-xs font-semibold text-rose-700 dark:text-rose-400">↘ Pengeluaran</p>
-                        <p className="truncate text-base font-bold tabular-nums sm:text-lg">{formatRupiah(periodExpense)}</p>
-                      </div>
-                    </div>
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                      <div className="mb-1.5 flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-600 dark:text-slate-300">Rasio tabungan</span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{savingsRatio}%</span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                        <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${Math.min(100, savingsRatio)}%` }} />
-                      </div>
-                    </div>
-                  </div>
+                    )}
+                  </aside>
                 </div>
               </section>
             )}
 
-            {(activeTab === 'dashboard' || activeTab === 'analytics') && (
-              <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <div className="flex flex-col rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6 lg:col-span-2">
+            {activeTab === 'analytics' && (
+              <section className="dashboard-chart-grid grid grid-cols-1 gap-5 lg:grid-cols-3">
+                <div className="flex flex-col rounded-2xl p-5 app-glass sm:p-6 lg:col-span-2">
                   <div className="mb-5">
                     <h2 className="font-bold">Arus kas</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Pemasukan dan pengeluaran 6 bulan terakhir</p>
                   </div>
-                  <div className="flex min-h-56 flex-1 items-end justify-around gap-3 border-b border-blue-100 pb-2 dark:border-slate-800 sm:gap-5">
+                  <div className="dashboard-chart-bars flex min-h-56 flex-1 items-end justify-around gap-3 border-b border-blue-100 pb-2 dark:border-slate-800 sm:gap-5">
                     {monthlyCashflow.map((month) => (
                       <div key={month.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                         <div className="flex h-44 w-full items-end justify-center gap-1 sm:gap-2">
@@ -1502,7 +1567,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+                <div className="flex flex-col rounded-2xl p-5 app-glass sm:p-6">
                   <div className="mb-4">
                     <h2 className="font-bold">Rincian pengeluaran</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Berdasarkan kategori · {periodLabel[period]}</p>
@@ -1532,8 +1597,8 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {(activeTab === 'dashboard' || activeTab === 'budgets') && (
-              <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+            {activeTab === 'budgets' && (
+              <section className="rounded-2xl p-5 app-glass sm:p-6">
                 <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="font-bold">Target anggaran bulanan</h2>
@@ -1591,7 +1656,7 @@ export default function DashboardPage() {
             )}
 
             {activeTab === 'savings' && (
-              <section className="space-y-5 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+              <section className="space-y-5 rounded-2xl p-5 app-glass sm:p-6">
                 <div>
                   <h2 className="font-bold">Target tabungan</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1746,8 +1811,8 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {(activeTab === 'dashboard' || activeTab === 'transactions') && (
-              <section className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            {activeTab === 'transactions' && (
+              <section className="overflow-hidden rounded-2xl app-glass">
                 <div className="space-y-4 border-b border-blue-100 p-5 dark:border-slate-800 sm:p-6">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
@@ -1798,7 +1863,30 @@ export default function DashboardPage() {
                     <button type="button" onClick={showQuickEntry} className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">ϟ Catat sekarang</button>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <>
+                    <div className="space-y-2.5 p-3 md:hidden">
+                      {filteredTransactions.map((transaction) => {
+                        const category = getCategory(transaction.type, transaction.category)
+                        return (
+                          <article key={transaction.id} className="flex items-center justify-between gap-2 rounded-2xl border border-white/60 bg-white/55 p-3 dark:border-white/5 dark:bg-slate-900/45">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-xl dark:bg-indigo-400/10">{category.icon}</span>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold">{transaction.note || category.name}</p>
+                                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">{category.name} · {formatTransactionDate(transaction.date)}</p>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <span className={`text-right text-xs font-bold tabular-nums ${transaction.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : transaction.type === 'transfer' ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                {transaction.type === 'income' ? '+' : transaction.type === 'transfer' ? '↗' : '−'} {formatRupiah(transaction.amount)}
+                              </span>
+                              <button type="button" onClick={() => void handleDelete(transaction.id)} title="Hapus transaksi" aria-label={`Hapus ${transaction.note || category.name}`} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">⌫</button>
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
+                    <div className="hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[640px] border-collapse text-left">
                       <thead>
                         <tr className="border-b border-blue-100 bg-blue-50/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/30">
@@ -1833,12 +1921,50 @@ export default function DashboardPage() {
                         })}
                       </tbody>
                     </table>
-                  </div>
+                    </div>
+                  </>
                 )}
               </section>
             )}
           </main>
         </div>
+
+        <nav className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md items-center justify-between px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 xl:hidden" aria-label="Navigasi utama">
+          <div className="flex w-full items-center justify-between rounded-3xl px-2 py-2 app-glass shadow-2xl">
+            {(['dashboard', 'transactions'] as const).map((tab) => (
+              <button
+                type="button"
+                key={tab}
+                aria-current={activeTab === tab ? 'page' : undefined}
+                onClick={() => setActiveTab(tab)}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition ${activeTab === tab ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`}
+              >
+                <span className="text-lg leading-none" aria-hidden="true">{tab === 'dashboard' ? '⌂' : '↔'}</span>
+                <span className="text-[10px] font-semibold">{tab === 'dashboard' ? 'Beranda' : 'Transaksi'}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={showQuickEntry}
+              aria-label="Tambah transaksi"
+              className="-mt-8 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-white/80 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-500 text-3xl font-light text-white shadow-xl shadow-indigo-500/30 transition hover:scale-105 active:scale-95 dark:border-slate-900"
+            >
+              +
+            </button>
+            {(['budgets', 'analytics'] as const).map((tab) => (
+              <button
+                type="button"
+                key={tab}
+                aria-current={activeTab === tab ? 'page' : undefined}
+                onClick={() => setActiveTab(tab)}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition ${activeTab === tab ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`}
+              >
+                <span className="text-lg leading-none" aria-hidden="true">{tab === 'budgets' ? '◎' : '◔'}</span>
+                <span className="text-[10px] font-semibold">{tab === 'budgets' ? 'Budget' : 'Statistik'}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
 
         {isBudgetModalOpen && (
           <div
