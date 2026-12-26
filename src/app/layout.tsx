@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Source_Sans_3 } from 'next/font/google'
 import ServiceWorkerRegister from './service-worker-register'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--font-duitpad-sans',
+})
 
 export const metadata: Metadata = {
   title: 'DuitPad',
@@ -24,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="id">
-      <body className={inter.className}>
+    <html lang="id" className={sourceSans.variable}>
+      <body>
         <ServiceWorkerRegister />
         {children}
       </body>
